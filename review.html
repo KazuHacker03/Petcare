@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>View Review | Gentle Hands</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="services">
+
+<div id="site-header"></div>
+
+<main class="section-pad">
+  <div class="container" style="max-width:760px;">
+    <h1 class="page-title mb-4">View Review / History</h1>
+
+    <!-- 1. Request details -->
+    <div class="review-section">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0">1. Request details</h5>
+        <a class="edit-link" href="request-service.html">EDIT</a>
+      </div>
+      <div class="review-row"><span>Request Type</span><span>Service request</span></div>
+      <div class="review-row"><span>Service Needed</span><span id="rService">—</span></div>
+      <div class="review-row"><span>Pet Type</span><span id="rPet">—</span></div>
+      <div class="review-row"><span>Priority</span><span id="rPriority">—</span></div>
+      <div class="review-row"><span>Preferred date</span><span id="rDate">—</span></div>
+      <div class="review-row"><span>Additional details</span><span id="rDetails">—</span></div>
+      <div class="text-end mt-2"><a class="edit-link" href="request-service.html">Edit request detail →</a></div>
+    </div>
+
+    <!-- 2. Contact information -->
+    <div class="review-section">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0">2. Contact information</h5>
+        <a class="edit-link" href="request-service.html">EDIT</a>
+      </div>
+      <div class="review-row"><span>Name of Client</span><span id="rName">—</span></div>
+      <div class="review-row"><span>Email</span><span id="rEmail">—</span></div>
+      <div class="review-row"><span>Phone</span><span id="rPhone">—</span></div>
+      <div class="review-row"><span>Notification</span><span>Email</span></div>
+      <div class="text-end mt-2"><a class="edit-link" href="request-service.html">Edit contact details →</a></div>
+    </div>
+
+    <!-- Warning -->
+    <div class="summary-box-warning rounded-3 p-3 mb-3" style="background:#2a9a85;color:#fff;">
+      <div class="fw-bold mb-1">Important: please review carefully</div>
+      <small>After you confirm, this request will be submitted and a reference number will be generated.
+             Changes will require contacting support.</small>
+    </div>
+
+    <div class="form-check mb-4">
+      <input class="form-check-input" type="checkbox" id="confirmCheck">
+      <label class="form-check-label" for="confirmCheck">I confirm the information above is correct.</label>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <a href="index.html" class="small text-muted">Cancel Request</a>
+      <div class="d-flex gap-2">
+        <a href="request-service.html" class="btn btn-gh-outline">← Back</a>
+        <button id="confirmBtn" class="btn btn-gh" disabled>Confirm &amp; submit →</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="components.js"></script>
+<script>
+  const data = JSON.parse(sessionStorage.getItem('ghRequest') || 'null');
+
+  // Walang laman ang request, ibalik sa form
+  if (!data) {
+    window.location.href = 'request-service.html';
+  } else {
+    const set = (id, value) => document.getElementById(id).textContent = value || '—';
+    set('rService', data.service);
+    set('rPet', data.pet);
+    set('rPriority', data.priority);
+    set('rDate', data.date);
+    set('rDetails', data.details);
+    set('rName', data.name);
+    set('rEmail', data.email);
+    set('rPhone', data.phone);
+  }
+
+  const check = document.getElementById('confirmCheck');
+  const btn = document.getElementById('confirmBtn');
+  check.addEventListener('change', () => btn.disabled = !check.checked);
+
+  btn.addEventListener('click', () => {
+    // Gumawa ng reference number
+    const d = new Date();
+    const ref = 'GH-' + d.getFullYear() +
+      String(d.getMonth() + 1).padStart(2, '0') +
+      String(d.getDate()).padStart(2, '0') + '-' +
+      Math.random().toString(36).substring(2, 6).toUpperCase();
+    sessionStorage.setItem('ghRef', ref);
+    window.location.href = 'success.html';
+  });
+</script>
+</body>
+</html>

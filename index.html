@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In | Gentle Hands</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Itinatago ang brand text, menu links at toggler sa login page. Paw logo at Sign In button na lang ang natitira. -->
+   <style>
+    .site-header .brand-text,
+    .site-header .navbar-toggler,
+    .site-header .navbar-nav,
+    .site-header .header-cta {
+      display: none !important;
+    }
+    .site-header .navbar-collapse {
+      display: flex !important;
+      justify-content: flex-end;
+      flex-basis: auto;
+    }
+  </style>
+</head>
+<body data-page="login" data-header="minimal">
+
+<div id="site-header"></div>
+
+<main class="section-pad">
+  <div class="container" style="max-width:480px;">
+    <span class="eyebrow">A little care goes a long way</span>
+    <h1 class="page-title">Welcome to Gentle Hands</h1>
+    <p class="page-lead mb-4">Sign in to book and track your pet's appointments.</p>
+
+    <div class="form-card">
+      <div class="d-flex gap-2 mb-4">
+        <button class="btn btn-gh w-50" id="tabLogin" type="button">Sign In</button>
+        <button class="btn btn-gh-outline w-50" id="tabSignup" type="button">Sign Up</button>
+      </div>
+      <div id="authMsg" class="alert d-none mb-3"></div>
+
+      <form id="loginForm" novalidate>
+        <h5 class="fw-bold mb-3" style="color:#278b79;">Sign in to your account</h5>
+        <div class="mb-3">
+          <label class="form-label" for="loginUser">Username</label>
+          <input id="loginUser" type="text" class="form-control" placeholder="Enter your username" autocomplete="username">
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="loginPass">Password</label>
+          <input id="loginPass" type="password" class="form-control" placeholder="Enter your password" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-gh w-100 py-2">Sign In</button>
+      </form>
+
+      <form id="signupForm" novalidate style="display:none;">
+        <h5 class="fw-bold mb-3" style="color:#278b79;">Create an account</h5>
+        <div class="mb-3">
+          <label class="form-label" for="signUser">Username</label>
+          <input id="signUser" type="text" class="form-control" placeholder="Choose a username" autocomplete="username">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="signPass">Password</label>
+          <input id="signPass" type="password" class="form-control" placeholder="At least 6 characters" autocomplete="new-password">
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="signConfirm">Confirm Password</label>
+          <input id="signConfirm" type="password" class="form-control" placeholder="Re-type your password" autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-gh w-100 py-2">Sign Up</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="common.js"></script>
+<script src="components.js"></script>
+<script>
+  const existing = getSession();
+  if (existing) location.replace(homeFor(existing.role));
+
+  const loginForm = document.getElementById("loginForm");
+  const signupForm = document.getElementById("signupForm");
+
+  function switchTab(name) {
+    const isLogin = name === "login";
+    loginForm.style.display = isLogin ? "block" : "none";
+    signupForm.style.display = isLogin ? "none" : "block";
+    document.getElementById("tabLogin").className = "btn w-50 " + (isLogin ? "btn-gh" : "btn-gh-outline");
+    document.getElementById("tabSignup").className = "btn w-50 " + (isLogin ? "btn-gh-outline" : "btn-gh");
+    clearMsg("authMsg");
+  }
+  document.getElementById("tabLogin").addEventListener("click", () => switchTab("login"));
+  document.getElementById("tabSignup").addEventListener("click", () => switchTab("signup"));
+
+  loginForm.addEventListener("submit", e => {
+    e.preventDefault();
+    clearMsg("authMsg");
+    const username = document.getElementById("loginUser").value.trim();
+    const password = document.getElementById("loginPass").value;
+    if (!username || !password) return showMsg("authMsg", "Please enter your username and password.", "error");
+
+    const user = getUsers().find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+    if (!user) return showMsg("authMsg", "Invalid username or password.", "error");
+
+    setSession({ username: user.username, role: user.role });
+    location.href = homeFor(user.role);
+  });
+
+  signupForm.addEventListener("submit", e => {
+    e.preventDefault();
+    clearMsg("authMsg");
+    const username = document.getElementById("signUser").value.trim();
+    const password = document.getElementById("signPass").value;
+    const confirm = document.getElementById("signConfirm").value;
+
+    if (!username || !password || !confirm) return showMsg("authMsg", "Please fill in all fields.", "error");
+    if (username.length < 3) return showMsg("authMsg", "Username must be at least 3 characters.", "error");
+    if (password.length < 6) return showMsg("authMsg", "Password must be at least 6 characters.", "error");
+    if (password !== confirm) return showMsg("authMsg", "Passwords do not match.", "error");
+
+    const users = getUsers();
+    if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+      return showMsg("authMsg", "Username already exists. Please choose another.", "error");
+    }
+
+    const newUser = { username, password, role: NEW_ACCOUNT_ROLE, created: new Date().toISOString() };
+    users.push(newUser);
+    saveUsers(users);
+
+    setSession({ username: newUser.username, role: newUser.role });
+    location.href = homeFor(newUser.role);
+  });
+</script>
+</body>
+</html>
