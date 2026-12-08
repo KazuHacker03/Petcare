@@ -92,6 +92,10 @@ function clearMsg(id) {
   el.className = "alert d-none mb-3";
   el.textContent = "";
 }
-
+// Naka-lock ba ang service? Oo, kapag may Accepted na booking para dito na hindi pa lumilipas.
+function isServiceLocked(service) {
+  const today = todayStr();
+  return getAppts().some(a => a.service === service && a.status === "Accepted" && a.date >= today);
+}
 // Create the admin account on first load
 getUsers();
