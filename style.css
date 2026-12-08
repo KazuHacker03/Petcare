@@ -797,3 +797,11 @@ main { flex: 1; }
         padding: 20px;
     }
 }
+/* Footer items: text lang, hindi na link */
+.site-footer .f-item {
+    display: block;
+    color: #e5f4ee;
+    opacity: .8;
+    font-size: 11px;
+    margin-bottom: 6px;
+}
