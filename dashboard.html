@@ -87,16 +87,6 @@
 
       <button type="submit" class="btn btn-gh w-100 py-2">Submit request</button>
     </form>
-
-    <h5 class="fw-bold mb-3" style="color:#187865;">My appointments</h5>
-    <div class="request-table table-responsive mb-5">
-      <table class="table mb-0">
-        <thead>
-          <tr><th>Reference</th><th>Service</th><th>Date</th><th>Time</th><th>Status</th><th></th></tr>
-        </thead>
-        <tbody id="myRows"></tbody>
-      </table>
-    </div>
   </div>
 </main>
 
@@ -109,9 +99,6 @@
   const dateEl = document.getElementById("date");
   const svcSel = document.getElementById("service");
   const timeSel = document.getElementById("time");
-
-  // Mga status na puwedeng i-cancel ng user
-  const CANCELABLE = ["Pending", "Accepted", "Booked"];
 
   // Lumipas na ba ang oras? (para sa araw na ito lang)
   function isPastSlot(date, t) {
@@ -171,7 +158,6 @@
     const pre = new URLSearchParams(location.search).get("service");
     refreshServices(pre || "");
     refreshTimes();
-    renderMine();
 
     dateEl.addEventListener("change", () => { refreshServices(); refreshTimes(); });
     svcSel.addEventListener("change", refreshTimes);
@@ -221,48 +207,12 @@
     });
     saveAppts(appts);
 
-    showMsg("bookMsg", `Request submitted! Reference: ${ref}. Please wait for the clinic to accept it.`, "success");
+    showMsg("bookMsg", `Request submitted! Reference: ${ref}. You can check it in My Appointments.`, "success");
 
     e.target.reset();
     dateEl.min = todayStr();
     dateEl.value = todayStr();
     refreshServices("");
-    refreshTimes();
-    renderMine();
-  });
-
-  function renderMine() {
-    const mine = getAppts()
-      .filter(a => a.username === session.username)
-      .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
-    const tbody = document.getElementById("myRows");
-
-    if (!mine.length) {
-      tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">No appointments yet.</td></tr>`;
-      return;
-    }
-    tbody.innerHTML = mine.map(a => `
-      <tr>
-        <td class="small">${esc(a.ref || a.id)}</td>
-        <td class="fw-semibold">${esc(a.service)}</td>
-        <td>${fmtDate(a.date)}</td>
-        <td>${fmtTime(a.time)}</td>
-        <td>${statusBadge(a.status)}</td>
-        <td class="text-end">${CANCELABLE.includes(a.status)
-          ? `<button class="btn btn-sm btn-gh-outline" data-cancel="${esc(a.id)}">Cancel</button>` : ""}</td>
-      </tr>`).join("");
-  }
-
-  document.getElementById("myRows").addEventListener("click", e => {
-    const btn = e.target.closest("[data-cancel]");
-    if (!btn) return;
-    const appts = getAppts();
-    const a = appts.find(x => x.id === btn.dataset.cancel && x.username === session.username);
-    if (!a) return;
-    a.status = "Cancelled";
-    saveAppts(appts);
-    renderMine();
-    refreshServices();
     refreshTimes();
   });
 </script>
