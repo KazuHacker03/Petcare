@@ -13,6 +13,10 @@ const TIME_SLOTS = ["09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00
 // Admin account. Log in with these to reach admin.html
 const DEFAULT_ADMIN = { username: "admin", password: "admin123", role: "ADMIN", created: new Date().toISOString() };
 
+// Mga status na humahawak ng oras. Ang "Booked" ay lumang status, ituturing na Pending.
+// Ang "Declined" at "Cancelled" ay hindi humahawak ng oras, kaya libre ulit ang slot.
+const ACTIVE_STATUSES = ["Pending", "Accepted", "Booked"];
+
 // ---------- Storage ----------
 function getUsers() {
   let u = JSON.parse(localStorage.getItem(USERS_KEY) || "null");
@@ -38,9 +42,11 @@ function guard(wantRole) {
 }
 
 // ---------- Booking ----------
-// A slot is taken when an active booking has the same service, date and time
+// Naka-book ba ang oras? Pending at Accepted ay humahawak ng slot.
 function isTaken(service, date, time) {
-  return getAppts().some(a => a.service === service && a.date === date && a.time === time && a.status !== "Cancelled");
+  return getAppts().some(a =>
+    a.service === service && a.date === date && a.time === time && ACTIVE_STATUSES.includes(a.status)
+  );
 }
 
 function makeRef() {
@@ -49,10 +55,13 @@ function makeRef() {
   return "GH-" + ymd + "-" + Math.random().toString(36).substring(2, 6).toUpperCase();
 }
 
+// Badge ng status. Ang "Booked" (lumang status) ay ipinapakitang Pending.
 function statusBadge(status) {
+  if (status === "Accepted") return `<span class="badge badge-available px-3 py-2">Accepted</span>`;
   if (status === "Done") return `<span class="badge badge-gh px-3 py-2">Done</span>`;
+  if (status === "Declined") return `<span class="badge px-3 py-2" style="background:#fbe3e0;color:#b42318;border-radius:99px;font-weight:600;">Declined</span>`;
   if (status === "Cancelled") return `<span class="badge badge-unavailable px-3 py-2">Cancelled</span>`;
-  return `<span class="badge badge-available px-3 py-2">Booked</span>`;
+  return `<span class="badge badge-unavailable px-3 py-2">Pending</span>`;
 }
 
 // ---------- Formatting ----------
