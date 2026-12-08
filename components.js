@@ -12,8 +12,8 @@
 
   const navItems = [
     { key: 'home',      label: 'Home',      href: 'home.html' },
+     { key: 'My Appointment',  label: 'My Appointment',  href: 'myappointment.html' },
     { key: 'services',  label: 'Services',  href: 'service-details.html' },
-    { key: 'My Appointment',  label: 'My Appointment',  href: 'myappointment.html' },
   ];
   if (session) {
     navItems.push(session.role === 'ADMIN'
