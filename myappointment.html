@@ -41,8 +41,8 @@
 <script>
   const session = guard("USER");
 
-  // Mga status na puwedeng i-cancel ng user
-  const CANCELABLE = ["Pending", "Accepted", "Booked"];
+    // Pending lang ang puwedeng i-cancel ng user. Kapag Accepted na, admin na lang ang puwedeng magbago.
+  const CANCELABLE = ["Pending", "Booked"];
 
   function renderMine() {
     const mine = getAppts()
