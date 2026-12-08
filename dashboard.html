@@ -113,7 +113,8 @@
     return !isPastSlot(date, t) && !isTaken(svc, date, t);
   }
 
-  function serviceAvailable(svc, date) {
+    function serviceAvailable(svc, date) {
+    if (isServiceLocked(svc)) return false;
     if (!date) return true;
     return TIME_SLOTS.some(t => isFreeSlot(svc, date, t));
   }
