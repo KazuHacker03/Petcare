@@ -88,6 +88,18 @@
       <button type="submit" class="btn btn-gh w-100 py-2">Submit request</button>
     </form>
 
+    <h5 class="fw-bold mb-3" style="color:#187865;">My appointments</h5>
+    <div class="request-table table-responsive mb-5">
+      <table class="table mb-0">
+        <thead>
+          <tr><th>Reference</th><th>Service</th><th>Date</th><th>Time</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody id="myRows"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
 <div id="site-footer"></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="common.js"></script>
@@ -98,7 +110,10 @@
   const svcSel = document.getElementById("service");
   const timeSel = document.getElementById("time");
 
-  // Lumipas na ba ang oras na ito? (para lang sa araw na ito)
+  // Mga status na puwedeng i-cancel ng user
+  const CANCELABLE = ["Pending", "Accepted", "Booked"];
+
+  // Lumipas na ba ang oras? (para sa araw na ito lang)
   function isPastSlot(date, t) {
     if (date !== todayStr()) return false;
     const [h, m] = t.split(":").map(Number);
@@ -107,18 +122,15 @@
     return slot <= new Date();
   }
 
-  // Libre ba ang oras para sa service at petsa?
   function isFreeSlot(svc, date, t) {
     return !isPastSlot(date, t) && !isTaken(svc, date, t);
   }
 
-  // May kahit isang oras pa ba na available ang service?
   function serviceAvailable(svc, date) {
     if (!date) return true;
     return TIME_SLOTS.some(t => isFreeSlot(svc, date, t));
   }
 
-  // Ilista ang lahat ng services. Naka-disable ang wala nang available na oras.
   function refreshServices(preferred) {
     const date = dateEl.value;
     const keep = preferred !== undefined ? preferred : svcSel.value;
@@ -131,7 +143,6 @@
     if (keep && SERVICES.includes(keep) && serviceAvailable(keep, date)) svcSel.value = keep;
   }
 
-  // Disable ang oras na naka-book na o lumipas na
   function refreshTimes() {
     const svc = svcSel.value;
     const date = dateEl.value;
@@ -157,7 +168,6 @@
     dateEl.min = todayStr();
     dateEl.value = todayStr();
 
-    // Kung galing sa "Request now" button, piliin na agad ang service
     const pre = new URLSearchParams(location.search).get("service");
     refreshServices(pre || "");
     refreshTimes();
@@ -193,25 +203,25 @@
       refreshTimes();
       return showMsg("bookMsg", "That time has already passed. Please choose a later time.", "error");
     }
-
     if (isTaken(f.service, f.date, f.time)) {
       refreshServices();
       refreshTimes();
-      return showMsg("bookMsg", "Sorry, that slot was just booked. Please choose another time.", "error");
+      return showMsg("bookMsg", "Sorry, that slot was just taken. Please choose another time.", "error");
     }
 
+    // Papasok bilang Pending sa admin
     const ref = makeRef();
     const appts = getAppts();
     appts.push({
       id: ref, ref,
       username: session.username,
       ...f,
-      status: "Booked",
+      status: "Pending",
       created: new Date().toISOString()
     });
     saveAppts(appts);
 
-    showMsg("bookMsg", `Request submitted! Your reference number is ${ref}.`, "success");
+    showMsg("bookMsg", `Request submitted! Reference: ${ref}. Please wait for the clinic to accept it.`, "success");
 
     e.target.reset();
     dateEl.min = todayStr();
@@ -233,12 +243,12 @@
     }
     tbody.innerHTML = mine.map(a => `
       <tr>
-        <td class="small">${esc(a.ref)}</td>
+        <td class="small">${esc(a.ref || a.id)}</td>
         <td class="fw-semibold">${esc(a.service)}</td>
         <td>${fmtDate(a.date)}</td>
         <td>${fmtTime(a.time)}</td>
         <td>${statusBadge(a.status)}</td>
-        <td class="text-end">${a.status === "Booked"
+        <td class="text-end">${CANCELABLE.includes(a.status)
           ? `<button class="btn btn-sm btn-gh-outline" data-cancel="${esc(a.id)}">Cancel</button>` : ""}</td>
       </tr>`).join("");
   }
