@@ -1,6 +1,6 @@
 // Injects the header and footer on every page.
 // The active link comes from <body data-page="...">.
-// Add data-header="minimal" to <body> to hide the brand text and nav links.
+// Add data-header="minimal" to <body> to show only the logo and the right-side button.
 (function () {
   const page = document.body.dataset.page || '';
   const minimal = document.body.dataset.header === 'minimal';
@@ -10,15 +10,20 @@
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  // Mga link na nakikita ng lahat
   const navItems = [
-    { key: 'home',      label: 'Home',      href: 'home.html' },
+    { key: 'home',      label: 'Home',      href: 'index.html' },
     { key: 'services',  label: 'Services',  href: 'service-details.html' },
-    { key: 'My Appointment',  label: 'My Appointment',  href: 'myappointment.html' },
   ];
+
+  // Mga link na para lang sa naka-login
   if (session) {
-    navItems.push(session.role === 'ADMIN'
-      ? { key: 'admin', label: 'Admin', href: 'admin.html' }
-      : { key: 'dashboard', label: 'My Booking', href: 'dashboard.html' });
+    if (session.role === 'ADMIN') {
+      navItems.push({ key: 'admin', label: 'Admin', href: 'admin.html' });
+    } else {
+      navItems.push({ key: 'dashboard', label: 'My Booking', href: 'dashboard.html' });
+      navItems.push({ key: 'my-appointments', label: 'My Appointments', href: 'myappointments.html' });
+    }
   }
 
   const navLinks = navItems.map(i =>
@@ -64,7 +69,7 @@
     </nav>
   </header>`;
 
-    const footer = `
+  const footer = `
   <footer class="site-footer">
     <div class="container">
       <div class="row gy-4">
