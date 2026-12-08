@@ -69,7 +69,7 @@
         <div class="col-md-6">
           <label class="form-label" for="time">Preferred time</label>
           <select class="form-select" id="time"></select>
-          <div class="form-text">Times already booked for this service are disabled.</div>
+          <div class="form-text">Times that are already booked or have passed are disabled.</div>
         </div>
         <div class="col-md-6">
           <label class="form-label" for="priority">Priority</label>
@@ -108,14 +108,29 @@
   const session = guard("USER");
   const dateEl = document.getElementById("date");
   const svcSel = document.getElementById("service");
+  const timeSel = document.getElementById("time");
 
-  // May kahit isang oras pa na available ang service sa petsang ito?
-  function serviceAvailable(svc, date) {
-    if (!date) return true;
-    return TIME_SLOTS.some(t => !isTaken(svc, date, t));
+  // Lumipas na ba ang oras na ito? (para lang sa araw na ito)
+  function isPastSlot(date, t) {
+    if (date !== todayStr()) return false;
+    const [h, m] = t.split(":").map(Number);
+    const slot = new Date();
+    slot.setHours(h, m, 0, 0);
+    return slot <= new Date();
   }
 
-  // Ipakita ang lahat ng services. I-disable ang fully booked na service sa napiling petsa.
+  // Libre ba ang oras para sa service at petsa?
+  function isFreeSlot(svc, date, t) {
+    return !isPastSlot(date, t) && !isTaken(svc, date, t);
+  }
+
+  // May kahit isang oras pa ba na available ang service?
+  function serviceAvailable(svc, date) {
+    if (!date) return true;
+    return TIME_SLOTS.some(t => isFreeSlot(svc, date, t));
+  }
+
+  // Ilista ang lahat ng services. Naka-disable ang wala nang available na oras.
   function refreshServices(preferred) {
     const date = dateEl.value;
     const keep = preferred !== undefined ? preferred : svcSel.value;
@@ -128,22 +143,23 @@
     if (keep && SERVICES.includes(keep) && serviceAvailable(keep, date)) svcSel.value = keep;
   }
 
-  // Disable ang oras na naka-book na para sa napiling service at petsa
+  // Disable ang oras na naka-book na o lumipas na
   function refreshTimes() {
     const svc = svcSel.value;
     const date = dateEl.value;
-    const sel = document.getElementById("time");
-    const keep = sel.value;
-    const isFree = t => !(svc && date && isTaken(svc, date, t));
+    const keep = timeSel.value;
+    const isFree = t => (svc && date) ? isFreeSlot(svc, date, t) : !isPastSlot(date, t);
 
-    sel.innerHTML = TIME_SLOTS.map(t =>
-      `<option value="${t}" ${isFree(t) ? "" : "disabled"}>${fmtTime(t)}${isFree(t) ? "" : " (Booked)"}</option>`
-    ).join("");
+    timeSel.innerHTML = TIME_SLOTS.map(t => {
+      const free = isFree(t);
+      const label = isPastSlot(date, t) ? " (Passed)" : " (Booked)";
+      return `<option value="${t}" ${free ? "" : "disabled"}>${fmtTime(t)}${free ? "" : label}</option>`;
+    }).join("");
 
-    if (keep && isFree(keep)) sel.value = keep;
+    if (keep && isFree(keep)) timeSel.value = keep;
     else {
       const first = TIME_SLOTS.find(isFree);
-      if (first) sel.value = first;
+      if (first) timeSel.value = first;
     }
   }
 
@@ -174,7 +190,7 @@
       pet: document.querySelector('input[name="petType"]:checked')?.value || "",
       service: svcSel.value,
       date: dateEl.value,
-      time: document.getElementById("time").value,
+      time: timeSel.value,
       priority: document.getElementById("priority").value,
       details: document.getElementById("details").value.trim()
     };
@@ -185,6 +201,10 @@
     if (!f.date) return showMsg("bookMsg", "Please choose a preferred date.", "error");
     if (f.date < todayStr()) return showMsg("bookMsg", "You can't book a past date.", "error");
     if (!f.time) return showMsg("bookMsg", "Please choose an available time.", "error");
+    if (isPastSlot(f.date, f.time)) {
+      refreshTimes();
+      return showMsg("bookMsg", "That time has already passed. Please choose a later time.", "error");
+    }
 
     if (isTaken(f.service, f.date, f.time)) {
       refreshServices();
