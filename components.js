@@ -64,28 +64,28 @@
     </nav>
   </header>`;
 
-  const footer = `
+    const footer = `
   <footer class="site-footer">
     <div class="container">
       <div class="row gy-4">
         <div class="col-md-4">
-          <a class="brand" href="index.html">
+          <div class="brand">
             ${paw()}
             <span class="brand-text"><strong>GENTLE HANDS</strong><small>ANIMAL CLINIC AND SHELTER</small></span>
-          </a>
+          </div>
         </div>
         <div class="col-6 col-md-4">
           <h6>Quick Links</h6>
-          <a href="index.html">Home</a>
-          <a href="service-details.html">Services</a>
-          <a href="index.html#locations">Locations</a>
+          <span class="f-item">Home</span>
+          <span class="f-item">Services</span>
+          <span class="f-item">Locations</span>
         </div>
         <div class="col-6 col-md-4">
           <h6>Services</h6>
-          <a href="service-details.html">Preventive Care</a>
-          <a href="service-details.html">Pet Grooming</a>
-          <a href="service-details.html">Pet Vaccination</a>
-          <a href="service-details.html">General Check-up</a>
+          <span class="f-item">Preventive Care</span>
+          <span class="f-item">Pet Grooming</span>
+          <span class="f-item">Pet Vaccination</span>
+          <span class="f-item">General Check-up</span>
         </div>
       </div>
       <p class="copyright">© 2026 Gentle Hands Animal Clinic and Shelter. Made with care for pets.</p>
