@@ -100,47 +100,42 @@
   const svcSel = document.getElementById("service");
   const timeSel = document.getElementById("time");
 
-  // Lumipas na ba ang oras? (para sa araw na ito lang)
-  function isPastSlot(date, t) {
-    if (date !== todayStr()) return false;
-    const [h, m] = t.split(":").map(Number);
-    const slot = new Date();
-    slot.setHours(h, m, 0, 0);
-    return slot <= new Date();
-  }
-
+  // Libre ba ang oras? Booked lang ang hindi puwedeng piliin.
   function isFreeSlot(svc, date, t) {
-    return !isPastSlot(date, t) && !isTaken(svc, date, t);
+    return !isTaken(svc, date, t);
   }
 
-    function serviceAvailable(svc, date) {
+  // May natitira pa bang oras ang service sa petsang ito?
+  function serviceAvailable(svc, date) {
     if (isServiceLocked(svc)) return false;
     if (!date) return true;
     return TIME_SLOTS.some(t => isFreeSlot(svc, date, t));
   }
 
+  // Ilista ang services. Naka-disable ang fully booked o naka-lock.
   function refreshServices(preferred) {
     const date = dateEl.value;
     const keep = preferred !== undefined ? preferred : svcSel.value;
 
     svcSel.innerHTML = `<option value="">Select</option>` + SERVICES.map(s => {
       const ok = serviceAvailable(s, date);
-      return `<option value="${esc(s)}" ${ok ? "" : "disabled"}>${esc(s)}${ok ? "" : " (Fully booked)"}</option>`;
+      const label = isServiceLocked(s) ? " (Not available)" : " (Fully booked)";
+      return `<option value="${esc(s)}" ${ok ? "" : "disabled"}>${esc(s)}${ok ? "" : label}</option>`;
     }).join("");
 
     if (keep && SERVICES.includes(keep) && serviceAvailable(keep, date)) svcSel.value = keep;
   }
 
+  // Naka-disable lang ang oras na naka-book na para sa service at petsa
   function refreshTimes() {
     const svc = svcSel.value;
     const date = dateEl.value;
     const keep = timeSel.value;
-    const isFree = t => (svc && date) ? isFreeSlot(svc, date, t) : !isPastSlot(date, t);
+    const isFree = t => (svc && date) ? isFreeSlot(svc, date, t) : true;
 
     timeSel.innerHTML = TIME_SLOTS.map(t => {
       const free = isFree(t);
-      const label = isPastSlot(date, t) ? " (Passed)" : " (Booked)";
-      return `<option value="${t}" ${free ? "" : "disabled"}>${fmtTime(t)}${free ? "" : label}</option>`;
+      return `<option value="${t}" ${free ? "" : "disabled"}>${fmtTime(t)}${free ? "" : " (Booked)"}</option>`;
     }).join("");
 
     if (keep && isFree(keep)) timeSel.value = keep;
@@ -186,17 +181,16 @@
     if (!f.date) return showMsg("bookMsg", "Please choose a preferred date.", "error");
     if (f.date < todayStr()) return showMsg("bookMsg", "You can't book a past date.", "error");
     if (!f.time) return showMsg("bookMsg", "Please choose an available time.", "error");
-    if (isPastSlot(f.date, f.time)) {
-      refreshTimes();
-      return showMsg("bookMsg", "That time has already passed. Please choose a later time.", "error");
+    if (isServiceLocked(f.service)) {
+      refreshServices();
+      return showMsg("bookMsg", "This service is not available right now.", "error");
     }
     if (isTaken(f.service, f.date, f.time)) {
       refreshServices();
       refreshTimes();
-      return showMsg("bookMsg", "Sorry, that slot was just taken. Please choose another time.", "error");
+      return showMsg("bookMsg", "Sorry, that slot was just booked. Please choose another time.", "error");
     }
 
-    // Papasok bilang Pending sa admin
     const ref = makeRef();
     const appts = getAppts();
     appts.push({
