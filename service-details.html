@@ -13,27 +13,23 @@
 <div id="site-header"></div>
 
 <main class="section-pad">
-  <div class="container">
+  <div class="container" style="max-width:960px;">
     <span class="eyebrow">Find the right care</span>
     <h1 class="page-title">Service Details</h1>
     <p class="page-lead mb-4">Learn more about this service</p>
 
-    <!-- Napiling service -->
     <div class="detail-outer mb-5">
       <div class="detail-inner" id="detailCard"></div>
     </div>
 
-    <!-- Lahat ng services -->
-    <div id="services-list">
-      <h5 class="fw-bold mb-3" style="color:#187865;">All services</h5>
-      <div class="request-table table-responsive">
-        <table class="table mb-0">
-          <thead>
-            <tr><th>Service</th><th>Availability</th><th class="text-end">Details</th></tr>
-          </thead>
-          <tbody id="listRows"></tbody>
-        </table>
-      </div>
+    <h5 class="fw-bold mb-3" style="color:#187865;">All services</h5>
+    <div class="request-table table-responsive">
+      <table class="table mb-0">
+        <thead>
+          <tr><th>Service</th><th>Availability</th><th class="text-end">Details</th></tr>
+        </thead>
+        <tbody id="listRows"></tbody>
+      </table>
     </div>
   </div>
 </main>
@@ -43,40 +39,57 @@
 <script src="common.js"></script>
 <script src="components.js"></script>
 <script>
-  // Detalye ng bawat service. Ang pangalan ay dapat eksaktong tugma sa SERVICES sa common.js.
+  // Detalye ng bawat service
   const DETAILS = {
     "Preventive care": {
-      icon: "🩺",
-      area: "Bulacan",
+      icon: "🩺", area: "Bulacan",
       includes: ["Preventive Advice", "Basic health Assessment", "Wellness Check-up"]
     },
     "Grooming": {
-      icon: "✂️",
-      area: "Bulacan",
+      icon: "✂️", area: "Bulacan",
       includes: ["Bath and blow-dry", "Nail trimming", "Ear cleaning"]
     },
     "Pet Vaccination": {
-      icon: "💉",
-      area: "Bulacan",
+      icon: "💉", area: "Bulacan",
       includes: ["Core vaccines for dogs and cats", "Vaccination record card", "Post-vaccine check-up"]
     },
     "General Check-up": {
-      icon: "🐾",
-      area: "Bulacan",
+      icon: "🐾", area: "Bulacan",
       includes: ["Full physical examination", "Weight and temperature check", "Advice on diet and care"]
     }
   };
 
-  function requestService(name) {
-    if (!getSession()) {
-      location.href = "login.html";
-      return;
-    }
-    location.href = "dashboard.html?service=" + encodeURIComponent(name);
+  const ACTIVE = ["Pending", "Accepted", "Booked"];
+  const session = getSession();
+  const param = new URLSearchParams(location.search).get("service");
+  const selected = DETAILS[param] ? param : SERVICES[0];
+
+  // Mga booking ng naka-login na user para sa service na ito (hindi nakikita ng iba)
+  function myBookings(name) {
+    if (!session) return [];
+    const today = todayStr();
+    return getAppts()
+      .filter(a => a.username === session.username && a.service === name && ACTIVE.includes(a.status) && a.date >= today)
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   }
 
   function renderDetail(name) {
     const d = DETAILS[name];
+    const locked = isServiceLocked(name);
+    const mine = myBookings(name);
+
+    const bookingBox = mine.length ? `
+      <div class="mt-4 p-3 rounded" style="background:#fff;border:1px solid #9bd3c5;">
+        <div class="fw-bold mb-2" style="color:#187865;">Your booking</div>
+        ${mine.map(a => `
+          <div class="d-flex flex-wrap gap-3 small mb-2 align-items-center">
+            <span><strong>Ref:</strong> ${esc(a.ref || a.id)}</span>
+            <span><strong>Date:</strong> ${fmtDate(a.date)}</span>
+            <span><strong>Time:</strong> ${fmtTime(a.time)}</span>
+            <span>${statusBadge(a.status)}</span>
+          </div>`).join("")}
+      </div>` : "";
+
     document.getElementById("detailCard").innerHTML = `
       <div class="row align-items-center g-4">
         <div class="col-lg-5 text-center">
@@ -96,43 +109,51 @@
           <div class="row">
             <div class="col-6">
               <div class="info-label">📅 Availability</div>
-              <h6><span class="badge-gh-solid">Available</span></h6>
+              ${locked
+                ? `<span class="badge badge-unavailable px-3 py-2">Not available</span>`
+                : `<span class="badge-gh-solid">Available</span>`}
             </div>
             <div class="col-6">
               <div class="info-label">📍 Service Area</div>
               <div class="info-value">${esc(d.area)}</div>
             </div>
           </div>
+          ${bookingBox}
           <div class="d-flex flex-wrap gap-2 mt-4">
-            <button class="btn btn-gh btn-sm px-3" data-request="${esc(name)}">Request Service</button>
-            <a href="#services-list" class="btn btn-light btn-sm px-3 border">← Back to Services</a>
+            <button class="btn btn-gh btn-sm px-3" data-request="${esc(name)}" ${locked ? "disabled" : ""}>
+              ${locked ? "Not available" : "Request Service"}
+            </button>
+            <a href="#listRows" class="btn btn-light btn-sm px-3 border">← Back to Services</a>
           </div>
         </div>
       </div>`;
   }
 
   function renderList() {
-    document.getElementById("listRows").innerHTML = SERVICES.map(s => `
-      <tr>
-        <td class="fw-semibold">${esc(s)}</td>
-        <td><span class="badge badge-available px-3 py-2">Available</span></td>
-        <td class="text-end">
-          <a class="btn btn-sm btn-gh" href="service-details.html?service=${encodeURIComponent(s)}">See Details ⊕</a>
-        </td>
-      </tr>`).join("");
+    document.getElementById("listRows").innerHTML = SERVICES.map(s => {
+      const locked = isServiceLocked(s);
+      return `
+        <tr style="${locked ? "opacity:.55;background:#f1f3f2;" : ""}">
+          <td class="fw-semibold" style="${locked ? "color:#8a9a95;" : ""}">${esc(s)}</td>
+          <td>${locked
+            ? `<span class="badge badge-unavailable px-3 py-2">Not available</span>`
+            : `<span class="badge badge-available px-3 py-2">Available</span>`}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-gh" href="service-details.html?service=${encodeURIComponent(s)}">See Details ⊕</a>
+          </td>
+        </tr>`;
+    }).join("");
   }
-
-  // Piliin ang service mula sa URL. Kung wala o mali, ang unang service ang ipapakita.
-  const pick = new URLSearchParams(location.search).get("service");
-  const selected = DETAILS[pick] ? pick : SERVICES[0];
-
-  renderDetail(selected);
-  renderList();
 
   document.getElementById("detailCard").addEventListener("click", e => {
     const btn = e.target.closest("[data-request]");
-    if (btn) requestService(btn.dataset.request);
+    if (!btn || btn.disabled) return;
+    if (!session) return location.href = "login.html";
+    location.href = "dashboard.html?service=" + encodeURIComponent(btn.dataset.request);
   });
+
+  renderDetail(selected);
+  renderList();
 </script>
 </body>
 </html>
