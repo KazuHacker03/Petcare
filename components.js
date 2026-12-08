@@ -12,7 +12,7 @@
 
   // Mga link na nakikita ng lahat
   const navItems = [
-    { key: 'home',      label: 'Home',      href: 'index.html' },
+    { key: 'home',      label: 'Home',      href: 'home.html' },
     { key: 'services',  label: 'Services',  href: 'service-details.html' },
   ];
 
