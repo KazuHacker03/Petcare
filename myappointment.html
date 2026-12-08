@@ -16,7 +16,7 @@
   <div class="container" style="max-width:960px;">
     <span class="eyebrow">Your bookings</span>
     <h1 class="page-title">My Appointments</h1>
-    <p class="page-lead mb-4">Here are all the appointments you requested. You can cancel any that are still booked.</p>
+    <p class="page-lead mb-4">Here are all the appointments you requested. You can cancel any that are still pending or accepted.</p>
 
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
       <div class="small text-muted" id="apptCount"></div>
@@ -41,11 +41,8 @@
 <script>
   const session = guard("USER");
 
-  function statusBadge(status) {
-    if (status === "Done") return `<span class="badge badge-gh px-3 py-2">Done</span>`;
-    if (status === "Cancelled") return `<span class="badge badge-unavailable px-3 py-2">Cancelled</span>`;
-    return `<span class="badge badge-available px-3 py-2">Booked</span>`;
-  }
+  // Mga status na puwedeng i-cancel ng user
+  const CANCELABLE = ["Pending", "Accepted", "Booked"];
 
   function renderMine() {
     const mine = getAppts()
@@ -68,7 +65,7 @@
         <td>${fmtDate(a.date)}</td>
         <td>${fmtTime(a.time)}</td>
         <td>${statusBadge(a.status)}</td>
-        <td class="text-end">${a.status === "Booked"
+        <td class="text-end">${CANCELABLE.includes(a.status)
           ? `<button class="btn btn-sm btn-gh-outline" data-cancel="${esc(a.id)}">Cancel</button>` : ""}</td>
       </tr>`).join("");
   }
