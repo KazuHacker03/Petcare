@@ -16,15 +16,15 @@
   <div class="container">
     <span class="eyebrow">Admin</span>
     <h1 class="page-title">Welcome, <span id="adminName"></span></h1>
-    <p class="page-lead mb-4">All booking requests from clients appear here.</p>
+    <p class="page-lead mb-4">New requests from clients appear here. Accept or decline each one.</p>
 
     <div class="row g-3 mb-5">
       <div class="col-md-4"><div class="card-gh p-4 h-100">
-        <div class="fw-bold" style="font-size:30px;color:#187865;" id="statTotal">0</div>
-        <div class="page-lead">Active appointments</div></div></div>
+        <div class="fw-bold" style="font-size:30px;color:#187865;" id="statPending">0</div>
+        <div class="page-lead">Pending requests</div></div></div>
       <div class="col-md-4"><div class="card-gh p-4 h-100">
         <div class="fw-bold" style="font-size:30px;color:#187865;" id="statToday">0</div>
-        <div class="page-lead">Booked for today</div></div></div>
+        <div class="page-lead">Accepted for today</div></div></div>
       <div class="col-md-4"><div class="card-gh p-4 h-100">
         <div class="fw-bold" style="font-size:30px;color:#187865;" id="statUsers">0</div>
         <div class="page-lead">Registered accounts</div></div></div>
@@ -56,6 +56,10 @@
 <script src="components.js"></script>
 <script>
   const session = guard("ADMIN");
+
+  // Ang "Booked" ay lumang status, ituturing na Pending
+  const isPending = s => s === "Pending" || s === "Booked";
+
   if (session) {
     document.getElementById("adminName").textContent = session.username;
     renderAdmin();
@@ -66,15 +70,28 @@
     const users = getUsers();
     const today = todayStr();
 
-    document.getElementById("statTotal").textContent = appts.filter(a => a.status !== "Cancelled").length;
-    document.getElementById("statToday").textContent = appts.filter(a => a.date === today && a.status === "Booked").length;
+    document.getElementById("statPending").textContent = appts.filter(a => isPending(a.status)).length;
+    document.getElementById("statToday").textContent =
+      appts.filter(a => a.date === today && (a.status === "Accepted" || a.status === "Booked")).length;
     document.getElementById("statUsers").textContent = users.length;
 
     const aBody = document.getElementById("apptRows");
     if (!appts.length) {
-      aBody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted">No appointments yet.</td></tr>`;
+      aBody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted">No requests yet.</td></tr>`;
     } else {
-      aBody.innerHTML = appts.map(a => `
+      aBody.innerHTML = appts.map(a => {
+        let actions = "";
+        if (isPending(a.status)) {
+          actions = `
+            <button class="btn btn-sm btn-gh me-1" data-act="accept" data-id="${esc(a.id)}">Accept</button>
+            <button class="btn btn-sm btn-gh-outline" data-act="decline" data-id="${esc(a.id)}">Decline</button>`;
+        } else if (a.status === "Accepted") {
+          actions = `
+            <button class="btn btn-sm btn-gh me-1" data-act="done" data-id="${esc(a.id)}">Done</button>
+            <button class="btn btn-sm btn-gh-outline" data-act="decline" data-id="${esc(a.id)}">Decline</button>`;
+        }
+
+        return `
         <tr>
           <td class="small">${esc(a.ref || a.id)}</td>
           <td>
@@ -89,11 +106,9 @@
             ? `<span class="badge badge-unavailable px-3 py-2">Urgent</span>`
             : `<span class="small">Normal</span>`}</td>
           <td>${statusBadge(a.status)}</td>
-          <td class="text-end text-nowrap">${a.status === "Booked" ? `
-            <button class="btn btn-sm btn-gh me-1" data-act="done" data-id="${esc(a.id)}">Done</button>
-            <button class="btn btn-sm btn-gh-outline" data-act="cancel" data-id="${esc(a.id)}">Cancel</button>` : ""}
-          </td>
-        </tr>`).join("");
+          <td class="text-end text-nowrap">${actions}</td>
+        </tr>`;
+      }).join("");
     }
 
     document.getElementById("userRows").innerHTML = users.map((u, i) => `
@@ -105,13 +120,15 @@
       </tr>`).join("");
   }
 
+  const NEXT_STATUS = { accept: "Accepted", decline: "Declined", done: "Done" };
+
   document.getElementById("apptRows").addEventListener("click", e => {
     const btn = e.target.closest("[data-act]");
     if (!btn) return;
     const appts = getAppts();
     const a = appts.find(x => x.id === btn.dataset.id);
     if (!a) return;
-    a.status = btn.dataset.act === "done" ? "Done" : "Cancelled";
+    a.status = NEXT_STATUS[btn.dataset.act];
     saveAppts(appts);
     renderAdmin();
   });
